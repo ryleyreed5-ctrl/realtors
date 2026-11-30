@@ -1,0 +1,67 @@
+/* Small layer on top of Tailwind: things utilities do not cover well. */
+/* No CSS scroll-behavior: smooth here. ScrollTrigger jumps the page to the top while it measures, and smooth
+   scrolling turns that jump into an animation, which corrupts every trigger position. Links smooth-scroll in main.js. */
+body { -webkit-font-smoothing: antialiased; }
+/* Canvas and label layer use the LARGE viewport height so the phone URL bar sliding away never resizes the 3D scene. */
+#stage, #labels { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; }
+#stage { touch-action: pan-y; display: block; }
+/* Pinned panels use the SMALL viewport height so bottom-anchored text is never hidden behind the URL bar. */
+.pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
+
+/* Section scroll lengths live here (not in utilities) so ScrollTrigger measures them before Tailwind's CDN build runs. */
+#s1 { min-height: 100vh; }
+#s2 { min-height: 230vh; }
+#s3 { min-height: 200vh; }
+@media (max-width: 767px) { #s2 { min-height: 200vh; } #s3 { min-height: 170vh; } #s4 { min-height: 150vh; } }
+#s4 { min-height: 160vh; }
+
+#loader { transition: opacity .6s ease, visibility .6s; }
+.is-ready #loader { opacity: 0; visibility: hidden; }
+.no-webgl #fallback { display: flex; }
+
+/* 3D-anchored labels */
+.tag, .chip { position: absolute; left: 0; top: 0; will-change: transform; visibility: hidden; }
+.tag > span, .chip > span {
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  background: rgba(255,255,255,.94); color: #27323D; border: 1px solid rgba(200,162,74,.55);
+  border-radius: 999px; padding: 7px 14px; font: 600 13px/1 "DM Sans", system-ui, sans-serif;
+  box-shadow: 0 10px 30px -12px rgba(15,23,34,.35);
+}
+.tag > span::before, .chip > span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #C8A24A; box-shadow: 0 0 0 4px rgba(200,162,74,.22); }
+.chip > span small { font-weight: 500; color: #8A96A3; text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+
+.listing-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.85); border: 1px solid #CBD2D9;
+  transition: transform .3s cubic-bezier(.65,0,.35,1), box-shadow .3s, border-color .3s;
+}
+.listing-btn:hover { transform: scale(1.04); border-color: #C8A24A; box-shadow: 0 0 0 4px rgba(200,162,74,.18), 0 12px 24px -14px rgba(15,23,34,.4); }
+.listing-btn[aria-pressed="true"] { background: #27323D; border-color: #27323D; color: #fff; }
+.listing-btn[aria-pressed="true"] span:last-child { color: #E3CB8F; }
+
+#dots button { width: 10px; height: 10px; border-radius: 999px; background: #8A96A3; opacity: .5; transition: all .4s cubic-bezier(.65,0,.35,1); }
+#dots button[aria-current="true"] { height: 30px; background: #C8A24A; opacity: 1; }
+
+/* Phone: compact labels, swipeable listing row, lighter panels (no backdrop blur over the WebGL canvas: it is the main cause of scroll lag). */
+.panel { }
+@media (max-width: 1023px) {
+  .panel { background: rgba(255,255,255,.93); border: 1px solid #E9ECEF; border-radius: 22px; padding: 16px 18px; box-shadow: 0 16px 40px -22px rgba(15,23,34,.45); }
+}
+@media (max-width: 767px) {
+  .tag > span, .chip > span { font-size: 11px; padding: 5px 10px; gap: 6px; }
+  .chip > span small { display: none; }
+  #listing-list { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -18px; padding-inline: 18px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #listing-list::-webkit-scrollbar { display: none; }
+  .listing-btn { flex: 0 0 auto; scroll-snap-align: start; padding: 8px 12px; }
+  /* With a listing open, drop the intro copy so the 3D home keeps most of the screen. */
+  .has-selection h2, .has-selection > p { display: none; }
+  #dots { gap: 8px; }
+  #dots button { width: 7px; height: 7px; }
+  #dots button[aria-current="true"] { height: 20px; }
+}
+
+:focus-visible { outline: 3px solid #C8A24A; outline-offset: 3px; border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: .01ms !important; }
+}

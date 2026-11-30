@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMO Relor 3D Site</title>
+<meta name="description" content="DMO Relor. Real Estate Reimagined. An immersive 3D property experience.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Tailwind (Play CDN for the prototype; tailwind.config.js holds the same tokens for a production build) -->
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          soft: '#F4F3EE',
+          slate: { 50: '#F5F6F7', 100: '#E9ECEF', 200: '#CBD2D9', 400: '#8A96A3', 500: '#6B7783', 600: '#52606D', 800: '#27323D', 950: '#0F1722' },
+          gold: { 300: '#E3CB8F', 500: '#C8A24A', 700: '#9A7A2E' },
+        },
+        fontFamily: {
+          display: ['Outfit', 'Century Gothic', 'Avenir Next', 'system-ui', 'sans-serif'],
+          body: ['"DM Sans"', 'Helvetica Neue', 'Segoe UI', 'system-ui', 'sans-serif'],
+        },
+        transitionDuration: { fade: '600ms', rise: '400ms', camera: '1200ms', hover: '300ms' },
+        transitionTimingFunction: { cubic: 'cubic-bezier(0.65, 0, 0.35, 1)' },
+        boxShadow: { glow: '0 0 0 4px rgba(200,162,74,.18), 0 18px 40px -18px rgba(200,162,74,.65)' },
+      },
+    },
+  };
+</script>
+<link rel="stylesheet" href="./styles.css">
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="bg-soft text-slate-800 font-body">
+<script>
+  // Phone preview: on a desktop, the "Phone preview" button (or #phone in the URL) shows the phone layout in a 390px frame.
+  function enterPhonePreview() {
+    if (window.__phonePreview || window.name === 'dmo-phone') return;
+    window.__phonePreview = true; // main.js stops its render loop when it sees this
+    document.body.innerHTML = '<div style="min-height:100vh;display:grid;place-items:center;background:#27323D;padding:16px">' +
+      '<iframe name="dmo-phone" title="Phone preview" src="./index.html" style="width:390px;height:min(800px,calc(100vh - 32px));border:0;border-radius:34px;box-shadow:0 0 0 10px #0F1722,0 40px 80px -30px #000;background:#F4F3EE"></iframe>' +
+      '<button type="button" onclick="location.hash=\'\';location.reload()" style="position:fixed;left:16px;bottom:16px;background:#C8A24A;color:#0F1722;font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:10px 16px;cursor:pointer">Exit phone preview</button></div>';
+  }
+  function checkPhoneHash() { if (location.hash === '#phone') enterPhonePreview(); }
+  if (location.hash === '#phone' && window.name !== 'dmo-phone') { window.__skipInit = true; document.addEventListener('DOMContentLoaded', checkPhoneHash); }
+  window.addEventListener('hashchange', checkPhoneHash);
+</script>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<div id="loader" class="fixed inset-0 z-50 bg-soft flex items-center justify-center">
+  <div class="flex items-center gap-3 font-display font-semibold tracking-wide text-slate-600">
+    <span class="w-3 h-3 rounded-sm bg-gold-500 animate-pulse"></span> Building the neighborhood
+  </div>
+</div>
+<div id="fallback" class="hidden fixed inset-x-0 bottom-0 z-40 justify-center p-4">
+  <p class="bg-white rounded-xl shadow px-4 py-3 text-sm">The 3D scene could not start on this device. The page content is still available below.</p>
+</div>
+
+<header class="fixed top-0 inset-x-0 z-30 px-4 sm:px-8 pt-4">
+  <nav class="mx-auto max-w-7xl flex items-center justify-between gap-4 bg-white/95 md:bg-white/80 md:backdrop-blur-md border border-slate-200 rounded-full pl-4 pr-2 py-2 shadow-sm" aria-label="Main">
+    <a href="#s1" class="flex items-center gap-2 font-display font-bold text-lg tracking-tight">
+      <span class="w-7 h-7 rounded-lg bg-slate-800 grid place-items-center"><span class="w-2.5 h-2.5 rotate-45 bg-gold-500"></span></span>
+      <span data-brand>DMO Relor</span>
+    </a>
+    <div class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+      <a class="hover:text-gold-700 transition-colors duration-hover" href="#s2">Inside a home</a>
+      <a class="hover:text-gold-700 transition-colors duration-hover" href="#s3">Properties</a>
+      <a class="hover:text-gold-700 transition-colors duration-hover" href="#s4">Neighborhoods</a>
+    </div>
+    <a href="#s4" class="rounded-full bg-slate-800 text-white text-sm font-semibold px-4 py-2 transition duration-hover ease-cubic hover:bg-gold-500 hover:shadow-glow">Book a call</a>
+  </nav>
+</header>
+
+<div id="dots" class="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-3" aria-label="Sections">
+  <button aria-label="Hero" aria-current="true"></button>
+  <button aria-label="Exploded home"></button>
+  <button aria-label="Property selector"></button>
+  <button aria-label="Neighborhood blueprint"></button>
+</div>
+
+<button type="button" onclick="enterPhonePreview()" class="hidden lg:inline-flex fixed left-6 bottom-6 z-30 items-center gap-2 rounded-full bg-white/90 border border-slate-200 text-slate-600 text-xs font-semibold px-3 py-2 shadow-sm transition duration-hover hover:border-gold-500 hover:text-slate-800">Phone preview</button>
+
+<main class="relative z-10 pointer-events-none">
+
+  <!-- 1. Hero property island -->
+  <section id="s1"><div class="pin flex items-end lg:items-center" style="position:relative">
+    <div class="w-full mx-auto max-w-7xl px-4 sm:px-8 pb-5 lg:pb-0">
+      <div class="max-w-xl panel">
+        <p data-enter class="text-[.68rem] sm:text-xs font-semibold uppercase tracking-[.2em] text-gold-700 mb-2 sm:mb-4">Residential · Investment · Relocation</p>
+        <h1 data-enter class="font-display font-bold tracking-tight leading-[.98] text-[2.1rem] sm:text-6xl xl:text-7xl text-slate-800">
+          <span data-brand>DMO Relor</span> <span class="text-gold-500">—</span> Real Estate Reimagined.
+        </h1>
+        <p data-enter class="mt-3 sm:mt-5 text-[.95rem] sm:text-lg text-slate-600 max-w-md">Walk the neighborhood, open up the floor plan and compare homes in 3D before you ever book a viewing.</p>
+        <div id="cta-wrap" class="mt-4 sm:mt-7">
+          <div data-enter class="flex flex-wrap gap-3 pointer-events-auto">
+            <a href="#s3" class="rounded-full bg-gold-500 text-slate-950 font-semibold px-5 sm:px-6 py-2.5 sm:py-3 transition duration-hover ease-cubic hover:scale-105 hover:shadow-glow">Explore properties</a>
+            <a href="#s2" class="rounded-full border border-slate-400 bg-white/70 font-semibold px-5 sm:px-6 py-2.5 sm:py-3 transition duration-hover ease-cubic hover:border-slate-800 hover:scale-105">See inside a home</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 2. Property exploded view -->
+  <section id="s2">
+    <div class="pin flex items-end lg:items-center">
+      <div class="w-full mx-auto max-w-7xl px-4 sm:px-8 pb-5 lg:pb-0">
+        <div class="max-w-md panel">
+          <p data-enter class="text-xs font-semibold uppercase tracking-[.2em] text-gold-700 mb-3">Inside the home</p>
+          <h2 data-enter class="font-display font-bold tracking-tight leading-none text-3xl sm:text-5xl">Every level, laid open.</h2>
+          <p data-enter class="mt-2 sm:mt-4 text-slate-600 max-sm:text-sm">Keep scrolling. The home lifts apart floor by floor so you can read the layout the way an architect would.</p>
+          <ul data-enter class="hidden sm:grid grid-cols-2 gap-x-6 gap-y-3 mt-6 text-sm font-medium">
+            <li class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-gold-500"></span>Living Area</li>
+            <li class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-gold-500"></span>Kitchen</li>
+            <li class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-gold-500"></span>Bedrooms</li>
+            <li class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-gold-500"></span>Outdoor Space</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Interactive property selector -->
+  <section id="s3">
+    <div class="pin flex items-end lg:items-center">
+      <div class="w-full mx-auto max-w-7xl px-4 sm:px-8 pb-5 lg:pb-0">
+        <div class="max-w-md panel pointer-events-auto">
+          <p data-enter class="text-xs font-semibold uppercase tracking-[.2em] text-gold-700 mb-3">Property selector</p>
+          <h2 data-enter class="font-display font-bold tracking-tight leading-none text-3xl sm:text-5xl">Pick a home. Step inside.</h2>
+          <p data-enter class="mt-2 sm:mt-4 text-slate-600 max-sm:text-sm">Tap a home, or choose one here, to fly into its listing.</p>
+          <div data-enter id="listing-list" class="mt-3 sm:mt-5 flex flex-wrap gap-2"></div>
+          <div id="listing-detail" hidden class="mt-3 sm:mt-5 rounded-2xl bg-white border border-slate-200 shadow-lg p-4 sm:p-5">
+            <div class="flex items-baseline justify-between gap-4">
+              <h3 id="d-name" class="font-display font-bold text-xl sm:text-2xl"></h3>
+              <span id="d-price" class="font-display font-semibold text-lg sm:text-xl text-gold-700 tabular-nums"></span>
+            </div>
+            <p class="mt-1 text-slate-600 max-sm:text-sm"><span id="d-location"></span> · <span id="d-features"></span></p>
+            <div class="mt-3 sm:mt-4 flex gap-2">
+              <a href="#s4" class="rounded-full bg-gold-500 text-slate-950 text-sm font-semibold whitespace-nowrap px-4 py-2 transition duration-hover hover:shadow-glow">Book a viewing</a>
+              <button id="d-back" type="button" class="rounded-full border border-slate-400 text-sm font-semibold whitespace-nowrap px-4 py-2 transition duration-hover hover:border-slate-800">All homes</button>
+            </div>
+            <p class="mt-3 text-xs text-slate-400 max-sm:hidden">Sample listing data.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Neighborhood blueprint room -->
+  <section id="s4">
+    <div class="pin flex flex-col pt-20 sm:pt-24 pb-3 lg:pb-6">
+      <div class="mx-auto max-w-3xl px-4 text-center">
+        <p data-enter class="text-xs font-semibold uppercase tracking-[.2em] text-gold-300 mb-3">Neighborhood blueprint</p>
+        <h2 data-enter class="font-display font-bold tracking-tight leading-none text-3xl sm:text-5xl text-white">We know the map by heart.</h2>
+      </div>
+      <div class="mt-auto w-full mx-auto max-w-7xl px-4 sm:px-8 flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+        <article data-slide="left" class="pointer-events-auto md:max-w-xs lg:max-w-sm rounded-2xl bg-white/95 border border-white/40 p-3.5 sm:p-6 shadow-xl">
+          <h3 class="font-display font-bold text-base sm:text-xl">Service areas</h3>
+          <p class="mt-1 text-sm text-slate-600 max-sm:hidden">Streets, parks and amenities, mapped block by block.</p>
+          <ul class="mt-2 sm:mt-3 flex flex-wrap gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium">
+            <li class="rounded-full bg-slate-100 px-3 py-1">Downtown Core</li>
+            <li class="rounded-full bg-slate-100 px-3 py-1">Riverside</li>
+            <li class="rounded-full bg-slate-100 px-3 py-1">North Hills</li>
+            <li class="rounded-full bg-slate-100 px-3 py-1">Maple District</li>
+            <li class="rounded-full bg-slate-100 px-3 py-1">Lakeshore</li>
+          </ul>
+        </article>
+        <article data-slide="right" class="pointer-events-auto md:max-w-xs lg:max-w-sm rounded-2xl bg-white/95 border border-white/40 p-3.5 sm:p-6 shadow-xl">
+          <h3 class="font-display font-bold text-base sm:text-xl">Specialties</h3>
+          <ul class="mt-2 sm:mt-3 grid grid-cols-2 md:grid-cols-1 gap-x-4 gap-y-1.5 sm:gap-y-2 text-xs sm:text-sm">
+            <li class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-gold-500 shrink-0"></span>First-time buyers</li>
+            <li class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-gold-500 shrink-0"></span>Luxury listings</li>
+            <li class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-gold-500 shrink-0"></span>Investment property</li>
+            <li class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-gold-500 shrink-0"></span>Relocation support</li>
+          </ul>
+          <a href="#s1" class="mt-3 sm:mt-4 inline-flex rounded-full bg-gold-500 text-slate-950 text-sm font-semibold px-4 py-2 transition duration-hover ease-cubic hover:scale-105 hover:shadow-glow">Start a conversation</a>
+        </article>
+      </div>
+      <p class="mt-3 px-4 text-center text-[.68rem] sm:text-xs text-slate-400">© 2026 <span data-brand>DMO Relor</span>. Prototype with placeholder geometry and sample listing data.</p>
+    </div>
+  </section>
+</main>
+
+
+
+<!-- Labels pinned to 3D positions -->
+<div id="labels" class="z-20 pointer-events-none overflow-hidden" aria-hidden="true">
+  <div id="tags-exploded">
+    <div class="tag" id="tag-living"><span>Living Area</span></div>
+    <div class="tag" id="tag-kitchen"><span>Kitchen</span></div>
+    <div class="tag" id="tag-bedrooms"><span>Bedrooms</span></div>
+    <div class="tag" id="tag-outdoor"><span>Outdoor Space</span></div>
+  </div>
+  <div class="chip" id="chip-price"><span><small>Price</small><b></b></span></div>
+  <div class="chip" id="chip-location"><span><small>Location</small><b></b></span></div>
+  <div class="chip" id="chip-features"><span><small>Features</small><b></b></span></div>
+</div>
+
+<script>
+  // If the 3D modules cannot load (offline, blocked CDN), reveal the page content instead of the loader.
+  setTimeout(function () { if (!document.body.classList.contains('is-ready')) document.body.classList.add('is-ready', 'no-webgl'); }, 8000);
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
