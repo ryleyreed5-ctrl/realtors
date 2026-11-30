@@ -128,7 +128,7 @@ async function init() {
   // ---- adaptive quality ----
   const gov = { acc: 0, n: 0, level: 0, warm: 0 };
   function govern(raw) {
-    if (raw > 0.25 || window.__app.lock) return;
+    if (raw > 0.9 || window.__app.lock) return;        // ~1 s gaps are the browser throttling a hidden or covered tab, not slow rendering
     if (gov.warm < 2) { gov.warm += raw; return; }
     gov.acc += raw; gov.n++;
     if (gov.n < 50) return;
@@ -190,7 +190,7 @@ async function init() {
     requestAnimationFrame(frame);
     const raw = clock.getDelta();
     govern(raw);
-    const dt = Math.min(raw, 0.05);
+    const dt = Math.min(raw, 0.1);
     t += dt;
     if (state.dusk !== state.duskTo) {
       const step = reduce ? 1 : dt / 1.4;
