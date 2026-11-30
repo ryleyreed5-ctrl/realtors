@@ -118,45 +118,18 @@ export function createBuilding(ctx) {
 
   // ---------- textures ----------
   const BR_W = 0.24, BR_H = 0.08;                      // brick module incl. mortar, metres
-  const brickTex = canvasTexture(512, 512, (g, w, h) => {
-    const r = seeded(11), cols = 8, rows = 16, bw = w / cols, bh = h / rows, m = 3;
-    g.fillStyle = '#A69686'; g.fillRect(0, 0, w, h);
-    const base = new THREE.Color(COLORS.brick), dark = new THREE.Color(COLORS.brickDark), warm = new THREE.Color('#B4664A'), burnt = new THREE.Color('#5C3027'), c = new THREE.Color();
-    for (let j = 0; j < rows; j++) {
-      const off = (j % 2) * bw * 0.5;
-      for (let i = 0; i < cols; i++) {
-        const k = r();
-        c.copy(base);
-        if (k < 0.3) c.lerp(dark, 0.25 + r() * 0.55); else if (k < 0.58) c.lerp(warm, 0.2 + r() * 0.6); else if (k > 0.95) c.lerp(burnt, 0.6);
-        c.offsetHSL(0, 0, (r() - 0.5) * 0.035);
-        g.fillStyle = '#' + c.getHexString(THREE.SRGBColorSpace);
-        const x = i * bw + off, y = j * bh;
-        g.fillRect(x, y, bw - m, bh - m); if (x + bw > w) g.fillRect(x - w, y, bw - m, bh - m);
-        g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(x, y + bh - m - 3, bw - m, 3); if (x + bw > w) g.fillRect(x - w, y + bh - m - 3, bw - m, 3);
-      }
-    }
-    for (let i = 0; i < 2600; i++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.07)' : 'rgba(255,235,215,0.06)'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 2); }
-  });
-  brickTex.anisotropy = 8;
-  const BSU = 8 * BR_W, BSV = 16 * BR_H;               // metres covered by one brick tile
+  // Photo textures (see assets/tex). One brick tile is about 7.5 bricks x 30 courses.
+  const brickTex = ctx.kit.loadTexture('./assets/tex/brick_diffuse.jpg');
+  const brickBump = ctx.kit.loadTexture('./assets/tex/brick_bump.jpg', { srgb: false });
+  const brickRough = ctx.kit.loadTexture('./assets/tex/brick_roughness.jpg', { srgb: false });
+  const BSU = 1.75, BSV = 2.3;                         // metres covered by one brick tile
 
-  const WSU = 2, WSV = 2;
-  const woodTex = canvasTexture(512, 512, (g, w, h) => {
-    const r = seeded(23), n = 16, pw = w / n, base = new THREE.Color(COLORS.wood), c = new THREE.Color();
-    for (let i = 0; i < n; i++) {
-      let y = -r() * h * 0.6;
-      while (y < h) {
-        const len = h * (0.35 + r() * 0.5);
-        c.copy(base).offsetHSL((r() - 0.5) * 0.015, (r() - 0.5) * 0.08, (r() - 0.5) * 0.11);
-        g.fillStyle = '#' + c.getHexString(THREE.SRGBColorSpace); g.fillRect(i * pw, y, pw, len);
-        g.fillStyle = 'rgba(40,22,8,0.35)'; g.fillRect(i * pw, y + len - 1.5, pw, 1.5);
-        y += len;
-      }
-      for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(60,35,15,0.07)'; g.fillRect(i * pw + r() * pw, 0, 1, h); }
-      g.fillStyle = 'rgba(40,22,8,0.4)'; g.fillRect(i * pw, 0, 1.5, h);
-    }
-  });
-  woodTex.anisotropy = 8;
+  // Hardwood planks. The photo's boards run along U, the floor batch expects them along V, so the map is turned 90 degrees.
+  const WSU = 1.12, WSV = 2.24;
+  const woodTex = ctx.kit.loadTexture('./assets/tex/hardwood2_diffuse.jpg');
+  const woodBump = ctx.kit.loadTexture('./assets/tex/hardwood2_bump.jpg', { srgb: false });
+  const woodRough = ctx.kit.loadTexture('./assets/tex/hardwood2_roughness.jpg', { srgb: false });
+  [woodTex, woodBump, woodRough].forEach((t) => { t.rotation = Math.PI / 2; });
 
   const staveTex = canvasTexture(128, 64, (g, w, h) => {
     const r = seeded(31), n = 8, base = new THREE.Color('#8C6A48'), c = new THREE.Color();
@@ -180,14 +153,14 @@ export function createBuilding(ctx) {
   const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 
   // ---------- materials ----------
-  const brickMat = mat('#FFFFFF', { map: brickTex, roughness: 0.93, unique: true });
+  const brickMat = mat('#BE8E80', { map: brickTex, bumpMap: brickBump, bumpScale: 2.2, roughnessMap: brickRough, roughness: 1, unique: true });
   const flatMat = mat('#FFFFFF', { vertexColors: true, roughness: 0.78, unique: true });
-  const woodMat = mat('#FFFFFF', { map: woodTex, roughness: 0.62, unique: true });
+  const woodMat = mat('#B9976F', { map: woodTex, bumpMap: woodBump, bumpScale: 0.6, roughnessMap: woodRough, roughness: 0.75, envMapIntensity: 0.8, unique: true });
   const tankMat = mat('#FFFFFF', { map: staveTex, roughness: 0.9, unique: true });
   const glassBase = new THREE.Color(q.allInteriors ? COLORS.glass : '#6E8794');
   const glassDim = new THREE.Color('#1B1F24');
   const GLASS_DAY = q.allInteriors ? 0.34 : 0.72, GLASS_DUSK = q.allInteriors ? 0.7 : 0.88;
-  const glassOpts = { transparent: true, opacity: GLASS_DAY, roughness: 0.12, metalness: 0.15, depthWrite: false, unique: true };
+  const glassOpts = { transparent: true, opacity: GLASS_DAY, roughness: 0.04, metalness: 0.45, envMapIntensity: 1.5, depthWrite: false, unique: true }; // slightly metallic so the sky reflects like real glazing
   const commonGlass = mat(COLORS.glass, { ...glassOpts, opacity: 0.5, emissive: COLORS.windowGlow, emissiveIntensity: 0 });
   const outlineMat = new THREE.MeshBasicMaterial({ color: COLORS.brass });
   const brassC = new THREE.Color(COLORS.brass);

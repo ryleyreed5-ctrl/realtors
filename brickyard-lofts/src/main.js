@@ -43,7 +43,7 @@ async function init() {
     const tanV = Math.tan(THREE.MathUtils.degToRad(stage.camera.fov) / 2), tanH = tanV * (w / h);
     return Math.max(needW / (2 * tanH * fw), needH / (2 * tanV * fh));
   }
-  const overviewPose = () => ({ target: [0, 7.4, 2], azimuth: 0.5, polar: 0.26, distance: clamp(fitDistance(31, 23), 34, 82) });
+  const overviewPose = () => ({ target: [0, 7.4, 2], azimuth: 0.5, polar: 0.26, distance: clamp(fitDistance(31, 27), 34, 82) });
   function unitPose(u) {
     const b = unitBounds(u);
     // low angle so the slab above does not hide the bedrooms at the back
@@ -126,15 +126,16 @@ async function init() {
   // ---- adaptive quality ----
   const gov = { acc: 0, n: 0, level: 0, warm: 0 };
   function govern(raw) {
-    if (raw > 0.25) return;
+    if (raw > 0.25 || window.__app.lock) return;
     if (gov.warm < 2) { gov.warm += raw; return; }
     gov.acc += raw; gov.n++;
     if (gov.n < 50) return;
     const avg = gov.acc / gov.n; gov.acc = 0; gov.n = 0;
-    if (avg < 1 / 40 || gov.level >= 3) return;
+    if (avg < 1 / 40 || gov.level >= 4) return;
     gov.level++;
     if (gov.level === 1) stage.setDpr(Math.max(1, stage.dpr * 0.75));
-    else if (gov.level === 2) { stage.renderer.shadowMap.enabled = false; stage.sun.castShadow = false; }
+    else if (gov.level === 2) stage.setPost(false);                 // ambient occlusion and bloom are the first luxuries to go
+    else if (gov.level === 3) { stage.renderer.shadowMap.enabled = false; stage.sun.castShadow = false; }
     else stage.setDpr(1);
     document.documentElement.dataset.quality = String(gov.level);
   }
@@ -160,7 +161,7 @@ async function init() {
     if (++insetTick % 12 === 0) applyInsets(); // panels (the phone sheet) can change size without a resize event
     rig.update(dt, w, h);
     parts.forEach((p) => p.update(t, dt));
-    stage.renderer.render(stage.scene, stage.camera);
+    stage.render();
     if (first) { first = false; ui.setReady(); window.__app.ready = true; }
   }
   window.__app = { ready: false, state, units, select, setMode, hover, stage, rig, parts: { building, interiors, street }, ui };

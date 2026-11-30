@@ -186,7 +186,7 @@ export function createStreet(ctx) {
   const markMat = mat(white, { vertexColors: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const propMat = mat(white, { vertexColors: true, roughness: 0.8 });
   const leafMat = mat(white, { vertexColors: true, roughness: 0.9, flatShading: true });
-  const paintMat = mat(white, { vertexColors: true, roughness: 0.42, metalness: 0.12 });
+  const paintMat = mat(white, { vertexColors: true, roughness: 0.22, metalness: 0.55, envMapIntensity: 1.3 }); // car paint: picks up sky reflections
   const wallMat = mat(white, { map: wallTex, vertexColors: true, roughness: 0.9, emissive: COLORS.windowGlow, emissiveMap: litTex, emissiveIntensity: 0, unique: true });
   const lensMat = mat('#E9E2D2', { roughness: 0.4, emissive: COLORS.windowGlow, emissiveIntensity: 0, unique: true });
   const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, color: COLORS.windowGlow, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });

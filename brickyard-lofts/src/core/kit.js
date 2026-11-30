@@ -37,6 +37,16 @@ export function canvasTexture(w, h, draw) {
   return t;
 }
 
+/** Photo texture from /assets/tex. Repeat wrapping; pass { srgb: false } for bump and roughness maps. */
+const loader = new THREE.TextureLoader();
+export function loadTexture(url, { srgb = true, anisotropy = 8 } = {}) {
+  const t = loader.load(url);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = anisotropy;
+  return t;
+}
+
 /** Deterministic random, so the world looks the same on every load. */
 export function seeded(seed = 1) {
   let s = seed % 233280;

@@ -58,9 +58,9 @@ export function unitBounds(unit) {
 export const BREAKPOINTS = { md: 768, lg: 1024 };
 export function getTier(w = window.innerWidth) { return w < BREAKPOINTS.md ? 'mobile' : w < BREAKPOINTS.lg ? 'tablet' : 'desktop'; }
 
-// detail: 0..1 multiplier for optional props. maxLights: budget of real THREE lights for the street module.
+// post: screen-space ambient occlusion + bloom (off on phones). detail: 0..1 multiplier for optional props. maxLights: budget of real THREE lights for the street module.
 export const QUALITY = {
-  mobile:  { dpr: 1.5,  shadows: false, shadowMap: 1024, detail: 0.45, maxLights: 2, cars: 2, allInteriors: false },
-  tablet:  { dpr: 1.75, shadows: true,  shadowMap: 1024, detail: 0.75, maxLights: 4, cars: 3, allInteriors: true },
-  desktop: { dpr: 2,    shadows: true,  shadowMap: 2048, detail: 1,    maxLights: 6, cars: 4, allInteriors: true },
+  mobile:  { post: false, dpr: 1.5,  shadows: false, shadowMap: 1024, detail: 0.45, maxLights: 2, cars: 2, allInteriors: false },
+  tablet:  { post: true,  dpr: 1.5,  shadows: true,  shadowMap: 2048, detail: 0.75, maxLights: 4, cars: 3, allInteriors: true },
+  desktop: { post: true,  dpr: 2,    shadows: true,  shadowMap: 4096, detail: 1,    maxLights: 6, cars: 4, allInteriors: true },
 };
