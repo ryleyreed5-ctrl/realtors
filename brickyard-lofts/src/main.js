@@ -14,6 +14,8 @@ async function init() {
   const canvas = document.getElementById('stage');
   const units = await fetch('./data/units.json').then((r) => { if (!r.ok) throw new Error('units.json ' + r.status); return r.json(); });
   const byId = new Map(units.map((u) => [u.id, u]));
+  // Optional photoreal stills matched to the fixed camera views: { wide: { 'overview-day': url, 'unit-301': url, ... }, tall: { ... } }
+  const photos = await fetch('./data/photos.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const tier = getTier();
   const quality = QUALITY[tier];
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -140,6 +142,40 @@ async function init() {
     document.documentElement.dataset.quality = String(gov.level);
   }
 
+  // ---- real-life view ----
+  // When the camera rests on a named view that has a photoreal still, cross-fade to it. Any drag, zoom or change of view
+  // returns to live 3D at once. While a still is fully shown the 3D loop idles, which also saves battery on phones.
+  const photoEl = document.getElementById('photo'), pill = document.getElementById('photo-pill');
+  const photo = { on: true, url: null, shownAt: 0, visible: false, loading: null };
+  const hasPhotos = Object.keys(photos.wide || {}).length + Object.keys(photos.tall || {}).length > 0;
+  pill.classList.toggle('has', hasPhotos);
+  function photoUrl() {
+    const set = photos[w / h > 1 ? 'wide' : 'tall'] || {};
+    if (state.dusk !== state.duskTo) return null;
+    if (state.selected) return state.mode === 'day' ? set['unit-' + state.selected] || null : set['unit-' + state.selected + '-dusk'] || null;
+    return set['overview-' + state.mode] || null;
+  }
+  function setPhoto(url) {
+    if (url === photo.url) return;
+    photo.url = url;
+    if (!url) { photoEl.classList.remove('on'); photo.visible = false; photo.loading = null; return; }
+    const img = new Image(); photo.loading = img;
+    img.onload = () => { if (photo.loading !== img) return; photoEl.src = url; photoEl.classList.add('on'); photo.visible = true; photo.shownAt = performance.now(); };
+    img.onerror = () => { if (photo.loading === img) { photo.url = null; photo.loading = null; } };
+    img.src = url;
+  }
+  function syncPhoto() {
+    setPhoto(hasPhotos && photo.on && rig.atPose ? photoUrl() : null);
+    pill.setAttribute('aria-pressed', String(photo.visible));
+    pill.lastElementChild.textContent = photo.visible ? 'Real-life view' : 'Live 3D · show real-life view';
+  }
+  pill.addEventListener('click', () => {
+    if (photo.visible) { photo.on = false; syncPhoto(); return; }
+    photo.on = true;
+    rig.goTo(state.selected ? unitPose(byId.get(state.selected)) : overviewPose(), reduce ? 0.01 : 0.7); // re-centre, then the still fades in
+  });
+  canvas.addEventListener('pointerdown', () => { photo.on = true; });
+
   // ---- loop ----
   rig.jump(overviewPose());
   applyInsets();
@@ -160,11 +196,13 @@ async function init() {
     }
     if (++insetTick % 12 === 0) applyInsets(); // panels (the phone sheet) can change size without a resize event
     rig.update(dt, w, h);
+    if (insetTick % 6 === 0) syncPhoto();
+    if (photo.visible && !first && performance.now() - photo.shownAt > 1300) return; // the still covers the canvas: skip the 3D work
     parts.forEach((p) => p.update(t, dt));
     stage.render();
     if (first) { first = false; ui.setReady(); window.__app.ready = true; }
   }
-  window.__app = { ready: false, state, units, select, setMode, hover, stage, rig, parts: { building, interiors, street }, ui };
+  window.__app = { ready: false, photo, state, units, select, setMode, hover, stage, rig, parts: { building, interiors, street }, ui };
   frame();
 }
 

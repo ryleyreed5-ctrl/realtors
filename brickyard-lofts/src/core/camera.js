@@ -55,5 +55,9 @@ export function createRig(camera, canvas) {
     else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   }
 
-  return { goTo, jump, setShift, update, wasDrag, get moving() { return !!to; } };
+  // True when the camera sits exactly on a named pose: no flight in progress and no drag or zoom offset.
+  const near0 = (x) => Math.abs(x) < 0.004;
+  const atPose = () => !to && near0(user.az) && near0(user.po) && near0(user.zoom - 1) && near0(userTo.az) && near0(userTo.po) && near0(userTo.zoom - 1);
+
+  return { goTo, jump, setShift, update, wasDrag, get moving() { return !!to; }, get atPose() { return atPose(); } };
 }
