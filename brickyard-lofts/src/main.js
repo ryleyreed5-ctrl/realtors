@@ -160,14 +160,18 @@ async function init() {
     photo.url = url;
     if (!url) { photoEl.classList.remove('on'); photo.visible = false; photo.loading = null; return; }
     const img = new Image(); photo.loading = img;
-    img.onload = () => { if (photo.loading !== img) return; photoEl.src = url; photoEl.classList.add('on'); photo.visible = true; photo.shownAt = performance.now(); };
+    img.onload = () => { if (photo.loading !== img) return; photoEl.src = url; photoEl.classList.add('on'); photo.visible = true; photo.shownAt = performance.now(); label(); };
     img.onerror = () => { if (photo.loading === img) { photo.url = null; photo.loading = null; } };
     img.src = url;
   }
   function syncPhoto() {
     setPhoto(hasPhotos && photo.on && rig.atPose ? photoUrl() : null);
+    label();
+  }
+  function label() {
     pill.setAttribute('aria-pressed', String(photo.visible));
-    pill.lastElementChild.textContent = photo.visible ? 'Real-life view' : 'Live 3D · show real-life view';
+    pill.lastElementChild.textContent = photo.visible ? 'Real-life view' : 'Live 3D';
+    pill.title = photo.visible ? 'Switch to the live 3D model' : 'Show the real-life view';
   }
   pill.addEventListener('click', () => {
     if (photo.visible) { photo.on = false; syncPhoto(); return; }
